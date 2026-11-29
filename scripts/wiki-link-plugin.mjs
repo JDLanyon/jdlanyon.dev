@@ -160,13 +160,27 @@ export function wikiLinkPlugin(md) {
       }
       if (slugs.length === 0) continue;
 
-      // Replace the paragraph's children with a single <CardGrid> html_inline.
+      // Replace the whole paragraph - not just its children - with a single
+      // <CardGrid>. Swapping only the children leaves the markdown paragraph
+      // wrapper in place, and <CardGrid> renders a <div>, so the output becomes
+      // `<p><div class="lotus-card-grid">…</div></p>`. A <div> cannot live
+      // inside a <p>: the HTML parser closes the paragraph early, so the
+      // browser's DOM no longer matches what SSR emitted and Vue reports
+      // "Hydration completed but contains mismatches". The visible symptom is
+      // the "On this page" outline repeating a heading (it scans the live DOM)
+      // and dropping the section that followed the broken grid.
       const items = slugs.map(buildItem);
       const cardGrid = `<CardGrid :items='${serialiseItems(items)}' />`;
 
-      const htmlToken = new state.Token("html_inline", "", 0);
+      const htmlToken = new state.Token("html_block", "", 0);
       htmlToken.content = cardGrid;
-      token.children = [htmlToken];
+      htmlToken.block = true;
+
+      // Drop the now-empty paragraph_open / inline / paragraph_close trio.
+      const start = tokens[i - 1]?.type === "paragraph_open" ? i - 1 : i;
+      const end = tokens[i + 1]?.type === "paragraph_close" ? i + 1 : i;
+      tokens.splice(start, end - start + 1, htmlToken);
+      i = start;
     }
   });
 }

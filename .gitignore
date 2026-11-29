@@ -58,6 +58,7 @@ docs/public/JDLanyon_Cover_Letter.pdf
 docs/.stfolder/
 
 # AGENTS & Misc
+.continue/
 AGENTS.md
 docs/.vitepress/theme/cover-letter-print.css
 docs/cover-letter.md
